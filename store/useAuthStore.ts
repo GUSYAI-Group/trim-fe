@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
-export type TRole = 'owner' | 'admin' | 'barber' | 'customer';
+export type TRole = 'owner' | 'manager' | 'admin' | 'barber' | 'customer';
 
 export interface TUser {
   id: string;

@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Button, SelectField, TextField, Toast, Modal, Badge } from '@/components/ui';
+import { useAuthStore } from '@/store/useAuthStore';
 import { queueService, QueueItem } from '@/services/endpoints/queue';
 import { barberService } from '@/services/endpoints/barber';
 import { servicesService } from '@/services/endpoints/service';
@@ -25,6 +26,8 @@ import { LateCheckInSection, LateCheckInItem } from './sections/LateCheckInSecti
 import { QueueKanbanSection, KanbanItem } from './sections/QueueKanbanSection';
 
 export default function QueuePage() {
+  const userRole = useAuthStore((state) => state.user?.role);
+  const isReadOnlyBarber = userRole === 'barber';
   const [selectedKapster, setSelectedKapster] = useState('Semua kapster');
   const [searchQuery, setSearchQuery] = useState('');
   const [barbers, setBarbers] = useState<TKapster[]>([]);
@@ -314,10 +317,12 @@ export default function QueuePage() {
         <div>
           <h1 className="text-[28px] font-extrabold text-text-main tracking-tight flex items-center gap-2">
             Monitor Antrean Langsung
-            <Badge variant="accent" label="DnD Aktif" />
+            {!isReadOnlyBarber && <Badge variant="accent" label="DnD Aktif" />}
           </h1>
           <p className="text-text-muted text-[14px] mt-1">
-            Pantau dan atur pergerakan antrean pelanggan secara langsung. Tarik &amp; lepas (drag &amp; drop) kartu untuk memperbarui status.
+            {isReadOnlyBarber
+              ? 'Lihat daftar antrean pelanggan yang ditugaskan kepada Anda.'
+              : 'Pantau dan atur pergerakan antrean pelanggan secara langsung. Tarik & lepas (drag & drop) kartu untuk memperbarui status.'}
           </p>
         </div>
 
@@ -331,14 +336,16 @@ export default function QueuePage() {
             Segarkan
           </Button>
 
-          <Button
-            variant="primary"
-            size="md"
-            icon={<Plus className="w-4 h-4" />}
-            onClick={() => setIsWalkInModalOpen(true)}
-          >
-            Tambah Walk-in
-          </Button>
+          {!isReadOnlyBarber && (
+            <Button
+              variant="primary"
+              size="md"
+              icon={<Plus className="w-4 h-4" />}
+              onClick={() => setIsWalkInModalOpen(true)}
+            >
+              Tambah Walk-in
+            </Button>
+          )}
         </div>
       </div>
 
@@ -360,14 +367,16 @@ export default function QueuePage() {
           </div>
 
           {/* Kapster selector */}
-          <div className="min-w-[170px]">
-            <SelectField
-              size="sm"
-              value={selectedKapster}
-              onChange={(e) => setSelectedKapster(e.target.value)}
-              options={barberOptions}
-            />
-          </div>
+          {!isReadOnlyBarber && (
+            <div className="min-w-[170px]">
+              <SelectField
+                size="sm"
+                value={selectedKapster}
+                onChange={(e) => setSelectedKapster(e.target.value)}
+                options={barberOptions}
+              />
+            </div>
+          )}
 
           {/* Skipped Badge / Counter */}
           <div className="px-3 py-1.5 rounded-xl bg-raised border border-border text-[12px] font-mono text-text-muted flex items-center gap-1.5">
@@ -378,7 +387,9 @@ export default function QueuePage() {
       </div>
 
       {/* Late check-in banner */}
-      <LateCheckInSection items={lateItems} onSkip={handleSkip} onCheckIn={handleCheckIn} />
+      {!isReadOnlyBarber && (
+        <LateCheckInSection items={lateItems} onSkip={handleSkip} onCheckIn={handleCheckIn} />
+      )}
 
       {/* Drag & Drop Kanban Section */}
       <QueueKanbanSection
@@ -395,6 +406,7 @@ export default function QueuePage() {
         onMoveItem={handleMoveItem}
         onDetailRequest={setQueueDetail}
         onRefresh={fetchQueues}
+        isReadOnly={isReadOnlyBarber}
       />
 
       {/* Modal: Quick Walk-in Registration */}
@@ -537,20 +549,22 @@ export default function QueuePage() {
 
             {/* Quick Actions from inside Modal */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
-              <Button
-                variant="danger"
-                size="sm"
-                icon={<Trash2 className="w-3.5 h-3.5" />}
-                onClick={() => {
-                  setQueueToDelete(queueDetail);
-                  setQueueDetail(null);
-                }}
-              >
-                Batalkan Antrean
-              </Button>
+              {!isReadOnlyBarber && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  icon={<Trash2 className="w-3.5 h-3.5" />}
+                  onClick={() => {
+                    setQueueToDelete(queueDetail);
+                    setQueueDetail(null);
+                  }}
+                >
+                  Batalkan Antrean
+                </Button>
+              )}
 
               <div className="flex items-center gap-2 ml-auto">
-                {queueDetail.columnStatus === 'waiting' && (
+                {!isReadOnlyBarber && queueDetail.columnStatus === 'waiting' && (
                   <Button
                     variant="primary"
                     size="sm"
@@ -564,7 +578,7 @@ export default function QueuePage() {
                   </Button>
                 )}
 
-                {queueDetail.columnStatus === 'in_progress' && (
+                {!isReadOnlyBarber && queueDetail.columnStatus === 'in_progress' && (
                   <>
                     <Button
                       variant="outline"
@@ -591,7 +605,7 @@ export default function QueuePage() {
                   </>
                 )}
 
-                {queueDetail.columnStatus === 'completed' && (
+                {!isReadOnlyBarber && queueDetail.columnStatus === 'completed' && (
                   <Button
                     variant="outline"
                     size="sm"

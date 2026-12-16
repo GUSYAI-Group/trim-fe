@@ -13,10 +13,14 @@ const PROTECTED_PREFIXES = [
   '/payments',
   '/settings',
   '/profile',
+  '/help',
 ];
 
 // Routes strictly restricted to 'owner' role based on TRIM_TRD RBAC
 const OWNER_ONLY_ROUTES = ['/accounts'];
+
+// Routes accessible by 'barber' role (read-only queue view + help/profile)
+const BARBER_ALLOWED_ROUTES = ['/queue', '/help', '/profile'];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -36,9 +40,10 @@ export function middleware(request: NextRequest) {
 
   const isAuthPage = pathname.startsWith('/login');
 
-  // 2. If user is already authenticated and visits /login, redirect to Dashboard
+  // 2. If user is already authenticated and visits /login, redirect to their home route
   if (isAuthPage && token) {
-    return NextResponse.redirect(new URL('/', request.url));
+    const defaultTarget = userRole === 'barber' ? '/queue' : '/';
+    return NextResponse.redirect(new URL(defaultTarget, request.url));
   }
 
   // 3. If accessing dashboard routes without authentication, redirect to /login
@@ -52,11 +57,22 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 4. Role-Based Access Control (RBAC): /accounts is only accessible by Owner
+  // 4. Role-Based Access Control (RBAC):
+  // - /accounts is only accessible by Owner
   if (token && userRole && OWNER_ONLY_ROUTES.some((route) => pathname.startsWith(route))) {
     if (userRole !== 'owner') {
-      // Forbidden: redirect to home dashboard if not owner
-      return NextResponse.redirect(new URL('/', request.url));
+      const fallback = userRole === 'barber' ? '/queue' : '/';
+      return NextResponse.redirect(new URL(fallback, request.url));
+    }
+  }
+
+  // - Barber can only access /queue (read-only), /help, and /profile
+  if (token && userRole === 'barber') {
+    const isAllowedForBarber = BARBER_ALLOWED_ROUTES.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`)
+    );
+    if (!isAllowedForBarber) {
+      return NextResponse.redirect(new URL('/queue', request.url));
     }
   }
 

@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { useAuthStore, TRole } from '@/store/useAuthStore';
 import {
   LayoutDashboard,
   UserRound,
@@ -17,20 +18,30 @@ import {
   HelpCircle
 } from 'lucide-react';
 
-const MENU_ITEMS = [
-  { href: '/', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/barbers', icon: UserRound, label: 'Kelola Kapster' },
-  { href: '/services', icon: List, label: 'Kelola Layanan' },
-  { href: '/hairstyles', icon: ScanFace, label: 'Kelola Model Rambut' },
-  { href: '/products', icon: Package, label: 'Kelola Produk' },
-  { href: '/queue', icon: Columns, label: 'Monitor Antrean' },
-  { href: '/payments', icon: Wallet, label: 'Riwayat Pembayaran' },
-  { href: '/accounts', icon: Users, label: 'Manajemen Akun' },
-  { href: '/settings', icon: Settings, label: 'Pengaturan Toko' },
+const MENU_ITEMS: {
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  roles: TRole[];
+}[] = [
+  { href: '/', icon: LayoutDashboard, label: 'Dashboard', roles: ['owner', 'admin', 'manager'] },
+  { href: '/barbers', icon: UserRound, label: 'Kelola Kapster', roles: ['owner', 'admin', 'manager'] },
+  { href: '/services', icon: List, label: 'Kelola Layanan', roles: ['owner', 'admin', 'manager'] },
+  { href: '/hairstyles', icon: ScanFace, label: 'Kelola Model Rambut', roles: ['owner', 'admin', 'manager'] },
+  { href: '/products', icon: Package, label: 'Kelola Produk', roles: ['owner', 'admin', 'manager'] },
+  { href: '/queue', icon: Columns, label: 'Monitor Antrean', roles: ['owner', 'admin', 'manager', 'barber'] },
+  { href: '/payments', icon: Wallet, label: 'Riwayat Pembayaran', roles: ['owner', 'admin', 'manager'] },
+  { href: '/accounts', icon: Users, label: 'Manajemen Akun', roles: ['owner'] },
+  { href: '/settings', icon: Settings, label: 'Pengaturan Toko', roles: ['owner', 'admin', 'manager'] },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
+  const userRole = useAuthStore((state) => state.user?.role);
+
+  const visibleMenuItems = MENU_ITEMS.filter(
+    (item) => !userRole || item.roles.includes(userRole)
+  );
 
   const getActiveClass = (href: string) => {
     const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href);
@@ -54,7 +65,7 @@ export function Sidebar() {
 
         {/* Navigation Links */}
         <div className="space-y-2 flex-1">
-          {MENU_ITEMS.map((item) => {
+          {visibleMenuItems.map((item) => {
             const Icon = item.icon;
             return (
               <Link key={item.href} href={item.href} className={getActiveClass(item.href)}>

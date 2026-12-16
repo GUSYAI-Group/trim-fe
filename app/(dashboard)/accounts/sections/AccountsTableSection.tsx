@@ -20,6 +20,7 @@ import { TRole } from '@/store/useAuthStore';
 
 const ROLE_LABELS: Record<TRole, string> = {
   owner: 'Owner',
+  manager: 'Manager',
   admin: 'Admin',
   barber: 'Barber',
   customer: 'Customer',
@@ -121,7 +122,7 @@ export function AccountsTableSection({
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={acc.role}>{ROLE_LABELS[acc.role]}</Badge>
+                    <Badge variant={acc.role === 'manager' ? 'accent' : acc.role}>{ROLE_LABELS[acc.role]}</Badge>
                   </TableCell>
                   <TableCell className="text-[12px] font-mono text-text-muted">{acc.createdAt}</TableCell>
                   <TableCell className="text-[12px] font-mono text-text-muted">{acc.updatedAt}</TableCell>

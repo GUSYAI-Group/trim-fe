@@ -77,7 +77,9 @@ export function QueueCard({
       className={`group transition-all duration-150 ${
         isDragging
           ? 'opacity-40 scale-95 ring-2 ring-secondary ring-dashed rounded-2xl cursor-grabbing'
-          : 'cursor-grab active:cursor-grabbing hover:-translate-y-0.5'
+          : isDraggable
+          ? 'cursor-grab active:cursor-grabbing hover:-translate-y-0.5'
+          : 'cursor-default hover:-translate-y-0.5'
       }`}
     >
       <Card
@@ -88,12 +90,14 @@ export function QueueCard({
         {/* Header: Grip Handle, Queue Number, Time, and Actions */}
         <div className="flex justify-between items-center text-[12px]">
           <div className="flex items-center gap-1.5">
-            <span
-              title="Seret kartu untuk memindahkan kolom"
-              className="text-text-muted/40 group-hover:text-secondary transition-colors -ml-1 cursor-grab"
-            >
-              <GripVertical className="w-4 h-4" />
-            </span>
+            {isDraggable && (
+              <span
+                title="Seret kartu untuk memindahkan kolom"
+                className="text-text-muted/40 group-hover:text-secondary transition-colors -ml-1 cursor-grab"
+              >
+                <GripVertical className="w-4 h-4" />
+              </span>
+            )}
             <span className="font-bold text-secondary font-mono text-[16px]">{queueNo}</span>
           </div>
 

@@ -56,7 +56,7 @@ export function LoginFormSection() {
           email: string;
           name: string;
           initials: string;
-          role: 'owner' | 'admin' | 'barber' | 'customer';
+          role: 'owner' | 'manager' | 'admin' | 'barber' | 'customer';
         };
       }>('/auth/login', data);
 
@@ -72,7 +72,7 @@ export function LoginFormSection() {
       login(token, user);
 
       setTimeout(() => {
-        router.push('/');
+        router.push(user.role === 'barber' ? '/queue' : '/');
       }, 700);
     } catch (err: any) {
       setErrorMessage(

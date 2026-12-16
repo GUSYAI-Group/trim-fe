@@ -24,6 +24,7 @@ interface QueueKanbanSectionProps {
   onMoveItem?: (itemId: string, targetStatus: 'waiting' | 'in_progress' | 'completed') => void;
   onDetailRequest?: (item: KanbanItem) => void;
   onRefresh?: () => void;
+  isReadOnly?: boolean;
 }
 
 export function QueueKanbanSection({
@@ -40,6 +41,7 @@ export function QueueKanbanSection({
   onMoveItem,
   onDetailRequest,
   onRefresh,
+  isReadOnly = false,
 }: QueueKanbanSectionProps) {
   const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
 
@@ -66,6 +68,7 @@ export function QueueKanbanSection({
 
   // Drag over handlers
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>, colName: string) => {
+    if (isReadOnly) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (dragOverColumn !== colName) {
@@ -74,6 +77,7 @@ export function QueueKanbanSection({
   };
 
   const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    if (isReadOnly) return;
     // Only clear if leaving the drop container
     const related = e.relatedTarget as Node | null;
     if (!e.currentTarget.contains(related)) {
@@ -82,6 +86,7 @@ export function QueueKanbanSection({
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>, targetCol: 'waiting' | 'in_progress' | 'completed') => {
+    if (isReadOnly) return;
     e.preventDefault();
     setDragOverColumn(null);
 
@@ -136,10 +141,11 @@ export function QueueKanbanSection({
                 key={item.id || item.queueNo}
                 {...item}
                 columnStatus="waiting"
-                actionText="Mulai cukur"
-                onAction={() => onStartCut?.(item)}
+                isDraggable={!isReadOnly}
+                actionText={isReadOnly ? undefined : 'Mulai cukur'}
+                onAction={isReadOnly ? undefined : () => onStartCut?.(item)}
                 onDetailClick={() => onDetailRequest?.(item)}
-                onDeleteClick={() => onDeleteRequest?.(item)}
+                onDeleteClick={isReadOnly ? undefined : () => onDeleteRequest?.(item)}
               />
             ))}
           </div>
@@ -183,12 +189,13 @@ export function QueueKanbanSection({
                 key={item.id || item.queueNo}
                 {...item}
                 columnStatus="in_progress"
-                actionText="Selesaikan"
-                onAction={() => onFinishCut?.(item)}
-                secondaryActionText="Kembalikan"
-                onSecondaryAction={() => onRevertToWaiting?.(item)}
+                isDraggable={!isReadOnly}
+                actionText={isReadOnly ? undefined : 'Selesaikan'}
+                onAction={isReadOnly ? undefined : () => onFinishCut?.(item)}
+                secondaryActionText={isReadOnly ? undefined : 'Kembalikan'}
+                onSecondaryAction={isReadOnly ? undefined : () => onRevertToWaiting?.(item)}
                 onDetailClick={() => onDetailRequest?.(item)}
-                onDeleteClick={() => onDeleteRequest?.(item)}
+                onDeleteClick={isReadOnly ? undefined : () => onDeleteRequest?.(item)}
               />
             ))}
           </div>
@@ -232,10 +239,11 @@ export function QueueKanbanSection({
                 key={item.id || item.queueNo}
                 {...item}
                 columnStatus="completed"
-                secondaryActionText="Buka kembali"
-                onSecondaryAction={() => onRevertToProgress?.(item)}
+                isDraggable={!isReadOnly}
+                secondaryActionText={isReadOnly ? undefined : 'Buka kembali'}
+                onSecondaryAction={isReadOnly ? undefined : () => onRevertToProgress?.(item)}
                 onDetailClick={() => onDetailRequest?.(item)}
-                onDeleteClick={() => onDeleteRequest?.(item)}
+                onDeleteClick={isReadOnly ? undefined : () => onDeleteRequest?.(item)}
               />
             ))}
           </div>
