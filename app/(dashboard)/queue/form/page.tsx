@@ -78,17 +78,25 @@ function QueueFormContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!customer.trim()) {
+      setToastMsg('Nama pelanggan wajib diisi.');
+      return;
+    }
+    if (selectedServices.length === 0) {
+      setToastMsg('Pilih setidaknya 1 layanan.');
+      return;
+    }
     try {
       const selectedBarberObj = availableBarbers.find((b) => b.name === barber);
       const barberId = selectedBarberObj ? (selectedBarberObj.id || selectedBarberObj.uuid) : undefined;
 
       await queueService.createWalkIn({
-        customerName: customer,
+        customerName: customer.trim(),
         barberId,
         serviceIds: selectedServices,
       });
 
-      setToastMsg(`Antrean untuk ${customer} bersama kapster ${barber} berhasil dibuat!`);
+      setToastMsg(`Antrean untuk ${customer.trim()} bersama kapster ${barber || 'Tersedia'} berhasil dibuat!`);
       setTimeout(() => {
         router.push('/queue');
       }, 800);

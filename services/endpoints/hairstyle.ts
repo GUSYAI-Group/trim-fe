@@ -7,6 +7,10 @@ export interface HairstyleFilterParams {
   hairType?: string;
 }
 
+export interface HairstylePayload extends Partial<THairstyle> {
+  imageUrl?: string;
+}
+
 export const hairstyleService = {
   getHairstyles: async (params?: HairstyleFilterParams) => {
     return apiClient.get<THairstyle[]>('/hairstyles', params as Record<string, any>);
@@ -16,11 +20,11 @@ export const hairstyleService = {
     return apiClient.get<THairstyle>(`/hairstyles/${id}`);
   },
 
-  createHairstyle: async (payload: Partial<THairstyle>) => {
+  createHairstyle: async (payload: HairstylePayload) => {
     return apiClient.post('/hairstyles', payload);
   },
 
-  updateHairstyle: async (id: string, payload: Partial<THairstyle>) => {
+  updateHairstyle: async (id: string, payload: HairstylePayload) => {
     return apiClient.put(`/hairstyles/${id}`, payload);
   },
 

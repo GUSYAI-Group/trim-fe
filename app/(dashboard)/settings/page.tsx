@@ -7,7 +7,11 @@ import { SpecialHolidaysSection } from './sections/SpecialHolidaysSection';
 import { AdvancedConfigSection } from './sections/AdvancedConfigSection';
 
 export default function SettingsPage() {
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastState, setToastState] = useState<{ msg: string; variant: 'success' | 'error' } | null>(null);
+
+  const handleNotify = (msg: string, variant: 'success' | 'error' = 'success') => {
+    setToastState({ msg, variant });
+  };
 
   return (
     <div className="space-y-8 relative">
@@ -20,17 +24,17 @@ export default function SettingsPage() {
         </p>
       </header>
 
-      <OperationalScheduleSection onNotify={setToastMsg} />
-      <SpecialHolidaysSection onNotify={setToastMsg} />
-      <AdvancedConfigSection onNotify={setToastMsg} />
+      <OperationalScheduleSection onNotify={handleNotify} />
+      <SpecialHolidaysSection onNotify={handleNotify} />
+      <AdvancedConfigSection onNotify={handleNotify} />
 
-      {toastMsg && (
+      {toastState && (
         <div className="fixed bottom-6 right-6 z-50">
           <Toast
-            variant="success"
-            title="Pengaturan Toko"
-            description={toastMsg}
-            onClose={() => setToastMsg(null)}
+            variant={toastState.variant}
+            title={toastState.variant === 'error' ? 'Gagal Menyimpan' : 'Pengaturan Toko'}
+            description={toastState.msg}
+            onClose={() => setToastState(null)}
           />
         </div>
       )}

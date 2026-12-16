@@ -2,17 +2,24 @@
 
 import React, { useState, useEffect } from 'react';
 import { Plus, CalendarX } from 'lucide-react';
-import { Card, Button, Badge, Modal } from '@/components/ui';
+import { Card, Button, Badge, Modal, TextField, SelectField } from '@/components/ui';
 import { THolidayEntry } from '@/types';
 import { settingService } from '@/services/endpoints/setting';
 
 interface SpecialHolidaysSectionProps {
-  onNotify: (msg: string) => void;
+  onNotify: (msg: string, variant?: 'success' | 'error') => void;
 }
 
 export function SpecialHolidaysSection({ onNotify }: SpecialHolidaysSectionProps) {
   const [holidays, setHolidays] = useState<THolidayEntry[]>([]);
   const [holidayToDelete, setHolidayToDelete] = useState<THolidayEntry | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [formDate, setFormDate] = useState('');
+  const [formEndDate, setFormEndDate] = useState('');
+  const [formType, setFormType] = useState<'tanggal-libur' | 'rentang-libur'>('tanggal-libur');
+  const [formDesc, setFormDesc] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     async function loadHolidays() {
@@ -31,15 +38,84 @@ export function SpecialHolidaysSection({ onNotify }: SpecialHolidaysSectionProps
     loadHolidays();
   }, []);
 
+  const formatDateLabel = (start: string, end?: string) => {
+    const fmt = (dStr: string) => {
+      const d = new Date(`${dStr}T00:00:00`);
+      return isNaN(d.getTime())
+        ? dStr
+        : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    };
+    return end && end !== start ? `${fmt(start)} – ${fmt(end)}` : fmt(start);
+  };
+
+  const openAddModal = () => {
+    setEditingId(null);
+    setFormDate('');
+    setFormEndDate('');
+    setFormType('tanggal-libur');
+    setFormDesc('');
+    setIsFormOpen(true);
+  };
+
+  const openEditModal = (h: THolidayEntry) => {
+    setEditingId(h.id);
+    const parts = h.date.split(' s/d ');
+    setFormDate(parts[0] || h.date);
+    setFormEndDate(parts[1] || '');
+    setFormType(h.type);
+    setFormDesc(h.description);
+    setIsFormOpen(true);
+  };
+
+  const handleSaveHoliday = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formDate || !formDesc.trim()) {
+      onNotify('Tanggal dan keterangan hari libur wajib diisi.', 'error');
+      return;
+    }
+
+    const isRange = formType === 'rentang-libur' && formEndDate && formEndDate >= formDate;
+    const entry: THolidayEntry = {
+      id: editingId ?? Date.now(),
+      date: isRange ? `${formDate} s/d ${formEndDate}` : formDate,
+      dateLabel: formatDateLabel(formDate, isRange ? formEndDate : undefined),
+      type: formType,
+      typeLabel: formType === 'rentang-libur' ? 'Rentang libur' : 'Tanggal libur',
+      description: formDesc.trim(),
+    };
+
+    const updated =
+      editingId !== null
+        ? holidays.map((item) => (item.id === editingId ? entry : item))
+        : [...holidays, entry];
+
+    setIsSaving(true);
+    try {
+      await settingService.updateSettings({ special_holidays: JSON.stringify(updated) });
+      setHolidays(updated);
+      setIsFormOpen(false);
+      onNotify(
+        editingId !== null
+          ? `Hari libur "${entry.dateLabel}" berhasil diperbarui.`
+          : `Hari libur "${entry.dateLabel}" berhasil ditambahkan.`,
+        'success'
+      );
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Gagal menyimpan hari libur.', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (!holidayToDelete) return;
     const updated = holidays.filter((x) => x.id !== holidayToDelete.id);
-    setHolidays(updated);
     try {
       await settingService.updateSettings({ special_holidays: JSON.stringify(updated) });
-      onNotify(`Hari libur "${holidayToDelete.dateLabel}" berhasil dihapus.`);
-    } catch (_err) {
-      onNotify(`Hari libur "${holidayToDelete.dateLabel}" berhasil dihapus.`);
+      setHolidays(updated);
+      onNotify(`Hari libur "${holidayToDelete.dateLabel}" berhasil dihapus.`, 'success');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Gagal menghapus hari libur.', 'error');
     } finally {
       setHolidayToDelete(null);
     }
@@ -59,7 +135,7 @@ export function SpecialHolidaysSection({ onNotify }: SpecialHolidaysSectionProps
             variant="primary"
             size="md"
             icon={<Plus className="w-4 h-4" />}
-            onClick={() => onNotify('Fitur penambahan hari libur siap diintegrasikan.')}
+            onClick={openAddModal}
             className="shrink-0"
           >
             Tambah libur
@@ -106,7 +182,7 @@ export function SpecialHolidaysSection({ onNotify }: SpecialHolidaysSectionProps
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => onNotify(`Mengedit jadwal libur: ${h.dateLabel}`)}
+                        onClick={() => openEditModal(h)}
                       >
                         Edit
                       </Button>
@@ -131,6 +207,63 @@ export function SpecialHolidaysSection({ onNotify }: SpecialHolidaysSectionProps
           </p>
         </div>
       </Card>
+
+      <Modal
+        isOpen={isFormOpen}
+        onClose={() => setIsFormOpen(false)}
+        title={editingId !== null ? 'Edit Hari Libur Khusus' : 'Tambah Hari Libur Khusus'}
+        description="Atur tanggal libur toko agar slot pemesanan pelanggan tertutup otomatis."
+      >
+        <form onSubmit={handleSaveHoliday} className="space-y-4 py-1">
+          <SelectField
+            label="Jenis libur"
+            value={formType}
+            onChange={(e) => setFormType(e.target.value as 'tanggal-libur' | 'rentang-libur')}
+            options={[
+              { value: 'tanggal-libur', label: 'Tanggal libur (1 hari)' },
+              { value: 'rentang-libur', label: 'Rentang libur (beberapa hari)' },
+            ]}
+          />
+
+          <TextField
+            label={formType === 'rentang-libur' ? 'Tanggal mulai' : 'Tanggal libur'}
+            type="date"
+            required
+            value={formDate}
+            onChange={(e) => setFormDate(e.target.value)}
+            className="[color-scheme:dark]"
+          />
+
+          {formType === 'rentang-libur' && (
+            <TextField
+              label="Tanggal selesai"
+              type="date"
+              required
+              min={formDate || undefined}
+              value={formEndDate}
+              onChange={(e) => setFormEndDate(e.target.value)}
+              className="[color-scheme:dark]"
+            />
+          )}
+
+          <TextField
+            label="Keterangan libur"
+            required
+            placeholder="Contoh: Libur Hari Raya Idul Fitri"
+            value={formDesc}
+            onChange={(e) => setFormDesc(e.target.value)}
+          />
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)} disabled={isSaving}>
+              Batal
+            </Button>
+            <Button type="submit" variant="primary" disabled={isSaving}>
+              {isSaving ? 'Menyimpan...' : 'Simpan'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal
         isOpen={Boolean(holidayToDelete)}

@@ -35,7 +35,8 @@ function HairstyleFormInner({ editId }: { editId: string | null }) {
         router.push('/hairstyles');
       }, 800);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Gagal menghapus model rambut');
+      setSubmitErrorMsg(err instanceof Error ? err.message : 'Gagal menghapus model rambut');
+      setHasErrors(true);
       setShowDeleteModal(false);
     } finally {
       setIsDeleting(false);
@@ -52,6 +53,7 @@ function HairstyleFormInner({ editId }: { editId: string | null }) {
   });
 
   const [hasErrors, setHasErrors] = useState(false);
+  const [submitErrorMsg, setSubmitErrorMsg] = useState<string | null>(null);
   const [errors, setErrors] = useState<{
     imageUrl?: string;
     name?: string;
@@ -99,7 +101,7 @@ function HairstyleFormInner({ editId }: { editId: string | null }) {
     e.preventDefault();
     const newErrors: typeof errors = {};
 
-    if (imageUrl && !imageUrl.startsWith('https://') && !imageUrl.startsWith('/')) {
+    if (imageUrl && !imageUrl.startsWith('https://') && !imageUrl.startsWith('http://') && !imageUrl.startsWith('/')) {
       newErrors.imageUrl = 'URL gambar tidak valid. Gunakan alamat lengkap seperti https://domain.com/foto.jpg';
     }
 
@@ -107,18 +109,20 @@ function HairstyleFormInner({ editId }: { editId: string | null }) {
       newErrors.name = 'Nama model wajib diisi.';
     }
 
-    if (careLevel && (!Number.isInteger(Number(careLevel)) || Number(careLevel) <= 0 || careLevel.includes('.'))) {
-      newErrors.careLevel = `Level perawatan harus bilangan bulat, bukan ${careLevel}.`;
+    if (careLevel && (!Number.isInteger(Number(careLevel)) || Number(careLevel) < 1 || Number(careLevel) > 5 || careLevel.includes('.'))) {
+      newErrors.careLevel = `Level perawatan harus bilangan bulat 1–5, bukan ${careLevel}.`;
     }
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
+      setSubmitErrorMsg(null);
       setHasErrors(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     setErrors({});
+    setSubmitErrorMsg(null);
     setHasErrors(false);
 
     try {
@@ -131,16 +135,17 @@ function HairstyleFormInner({ editId }: { editId: string | null }) {
       if (faceShapes.segitiga) activeShapes.push('Segitiga');
 
       const payload = {
-        name,
+        name: name.trim(),
         hairType,
         maintenanceLevel: Number(careLevel) || 2,
         description,
+        imageUrl: imageUrl.trim() || undefined,
         isAiActive: status === 'aktif',
         faceShapes: activeShapes.length > 0 ? activeShapes : ['Oval'],
       };
 
-      if (isEditMode && editId) {
-        await hairstyleService.updateHairstyle(editId, payload);
+      if (isEditMode && (uuid || editId)) {
+        await hairstyleService.updateHairstyle(uuid || editId!, payload);
       } else {
         await hairstyleService.createHairstyle(payload);
       }
@@ -150,7 +155,9 @@ function HairstyleFormInner({ editId }: { editId: string | null }) {
         router.push('/hairstyles');
       }, 1000);
     } catch (err) {
-      setErrors({ name: err instanceof Error ? err.message : 'Gagal menyimpan model rambut' });
+      const msg = err instanceof Error ? err.message : 'Gagal menyimpan model rambut';
+      setSubmitErrorMsg(msg);
+      setErrors({ name: msg });
       setHasErrors(true);
     }
   };
@@ -208,7 +215,10 @@ function HairstyleFormInner({ editId }: { editId: string | null }) {
         <Alert
           variant="error"
           title="Model rambut belum dapat disimpan"
-          description="Periksa kembali field yang ditandai (Nama model, URL gambar, atau Level perawatan). Data input tetap dipertahankan."
+          description={
+            submitErrorMsg ||
+            'Periksa kembali field yang ditandai (Nama model, URL gambar, atau Level perawatan). Data input tetap dipertahankan.'
+          }
         />
       )}
 

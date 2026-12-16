@@ -56,7 +56,16 @@ async function request<T>(
     headers,
   });
 
-  const json: ApiResponse<T> = await response.json();
+  const rawText = await response.text();
+  let json: ApiResponse<T>;
+  try {
+    json = rawText ? JSON.parse(rawText) : ({ success: false, message: 'Empty response from server', data: null as T });
+  } catch {
+    throw new ApiError(
+      `Server mengembalikan respons tidak valid (HTTP ${response.status})`,
+      response.status
+    );
+  }
 
   if (!response.ok || !json.success) {
     throw new ApiError(

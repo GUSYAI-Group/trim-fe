@@ -40,7 +40,7 @@ function BarberFormInner({ editId }: { editId: string | null }) {
         router.push('/barbers');
       }, 800);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Gagal menghapus kapster');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal menghapus kapster');
       setShowDeleteModal(false);
     } finally {
       setIsDeleting(false);
@@ -67,7 +67,18 @@ function BarberFormInner({ editId }: { editId: string | null }) {
   });
 
   const nameValue = watch('name');
+  const specialtyValue = watch('specialty');
   const isActiveValue = watch('isActive');
+
+  const specialtyOptions = React.useMemo(() => {
+    if (
+      specialtyValue &&
+      !BARBER_SPECIALTY_OPTIONS.some((opt) => opt.value === specialtyValue)
+    ) {
+      return [{ value: specialtyValue, label: specialtyValue }, ...BARBER_SPECIALTY_OPTIONS];
+    }
+    return BARBER_SPECIALTY_OPTIONS;
+  }, [specialtyValue]);
 
   // Load existing barber if in edit mode
   useEffect(() => {
@@ -217,7 +228,7 @@ function BarberFormInner({ editId }: { editId: string | null }) {
                   label="Spesialisasi pengerjaan"
                   value={field.value}
                   onChange={(e) => field.onChange(e.target.value)}
-                  options={BARBER_SPECIALTY_OPTIONS}
+                  options={specialtyOptions}
                   helperText="Keahlian utama kapster yang akan tampil di katalog pemesanan."
                 />
               )}

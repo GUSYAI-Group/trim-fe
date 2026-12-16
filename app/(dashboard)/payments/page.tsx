@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Download, Printer, CheckCircle2 } from 'lucide-react';
+import { Download, Printer, CheckCircle2, FileSpreadsheet, FileText } from 'lucide-react';
 import { Button, Alert, Toast, Modal, Badge } from '@/components/ui';
 import { paymentService } from '@/services/endpoints/payment';
 import { TPayment } from '@/types';
@@ -12,6 +12,8 @@ import { UnpaidPaymentsTableSection } from './sections/UnpaidPaymentsTableSectio
 export default function PaymentsPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [paymentDetail, setPaymentDetail] = useState<TPayment | null>(null);
   const [receiptPayment, setReceiptPayment] = useState<TPayment | null>(null);
@@ -32,6 +34,8 @@ export default function PaymentsPage() {
       const res = await paymentService.getPayments({
         search,
         status: statusFilter === 'all' ? undefined : statusFilter,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
       });
       setAllPayments(res.data);
       if (res.meta?.summary) {
@@ -64,7 +68,7 @@ export default function PaymentsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [search, statusFilter, startDate, endDate]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -84,6 +88,8 @@ export default function PaymentsPage() {
   const handleResetFilters = () => {
     setSearch('');
     setStatusFilter('all');
+    setStartDate('');
+    setEndDate('');
   };
 
   const handleDetailClick = (payment: TPayment) => {
@@ -146,7 +152,163 @@ export default function PaymentsPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     setToastMsg('Laporan transaksi berhasil diekspor ke file CSV.');
+  };
+
+  const escapeHtml = (value: string) =>
+    value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const handleExportExcel = () => {
+    if (allPayments.length === 0) {
+      setToastMsg('Tidak ada data pembayaran untuk diekspor');
+      return;
+    }
+
+    const tableRows = allPayments
+      .map((p, idx) => {
+        const nominal = p.rawNominal || Number(p.nominal.replace(/[^0-9]/g, '')) || 0;
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${escapeHtml(p.qrisRef)}</td>
+            <td>${escapeHtml(String(p.paymentId || p.qrisId || '-'))}</td>
+            <td>${escapeHtml(String(p.rawBookingId || p.bookingUuid || '-'))}</td>
+            <td>${escapeHtml(p.customer || '-')}</td>
+            <td>${escapeHtml(p.barber || '-')}</td>
+            <td>${escapeHtml(p.services || '-')}</td>
+            <td>${nominal}</td>
+            <td>${escapeHtml(p.status)}</td>
+            <td>${escapeHtml(p.paidAt || '-')}</td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    const html = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+        <head><meta charset="utf-8" /></head>
+        <body>
+          <table border="1">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Referensi QRIS</th>
+                <th>ID Pembayaran</th>
+                <th>ID Booking</th>
+                <th>Nama Pelanggan</th>
+                <th>Kapster</th>
+                <th>Layanan</th>
+                <th>Nominal (Rp)</th>
+                <th>Status</th>
+                <th>Waktu Pelunasan</th>
+              </tr>
+            </thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+        </body>
+      </html>
+    `;
+
+    const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `laporan-transaksi-trim-${new Date().toISOString().slice(0, 10)}.xls`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setToastMsg('Laporan transaksi berhasil diekspor ke file Excel (.xls).');
+  };
+
+  const handleExportPdf = () => {
+    if (allPayments.length === 0) {
+      setToastMsg('Tidak ada data pembayaran untuk diekspor');
+      return;
+    }
+
+    const printWindow = window.open('', '_blank', 'width=960,height=720');
+    if (!printWindow) {
+      setToastMsg('Pop-up diblokir browser. Izinkan pop-up untuk ekspor PDF.');
+      return;
+    }
+
+    const rowsHtml = allPayments
+      .map(
+        (p, idx) => `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${escapeHtml(p.qrisRef)}</td>
+            <td>${escapeHtml(p.customer || '-')}</td>
+            <td>${escapeHtml(p.barber || '-')}</td>
+            <td>${escapeHtml(p.services || '-')}</td>
+            <td style="text-align:right">${escapeHtml(p.nominal)}</td>
+            <td>${escapeHtml(p.status.toUpperCase())}</td>
+            <td>${escapeHtml(p.paidAt || '-')}</td>
+          </tr>
+        `
+      )
+      .join('');
+
+    const periodInfo =
+      startDate || endDate ? `${startDate || '...'} s/d ${endDate || '...'}` : 'Semua Periode';
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Laporan Riwayat Pembayaran - TRIM Barbershop</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 24px; color: #111; font-size: 12px; }
+            h1 { margin: 0 0 4px; font-size: 18px; }
+            .meta { color: #555; margin-bottom: 16px; font-size: 11px; }
+            .summary { display: flex; gap: 16px; margin-bottom: 16px; }
+            .card { border: 1px solid #ddd; border-radius: 6px; padding: 8px 12px; min-width: 120px; }
+            .card small { display: block; color: #666; font-size: 10px; }
+            .card strong { font-size: 14px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+            th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+            th { background: #f4f4f5; font-weight: bold; }
+            @media print { body { padding: 0; } }
+          </style>
+        </head>
+        <body>
+          <h1>Laporan Riwayat Pembayaran — TRIM Barbershop</h1>
+          <div class="meta">Periode: ${escapeHtml(periodInfo)} | Dicetak: ${new Date().toLocaleString('id-ID')}</div>
+          <div class="summary">
+            <div class="card"><small>Total Omset</small><strong>${escapeHtml(totalOmset)}</strong></div>
+            <div class="card"><small>Lunas</small><strong>${totalLunas}</strong></div>
+            <div class="card"><small>Menunggu</small><strong>${totalMenunggu}</strong></div>
+            <div class="card"><small>Gagal</small><strong>${totalGagal}</strong></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Ref QRIS</th>
+                <th>Pelanggan</th>
+                <th>Kapster</th>
+                <th>Layanan</th>
+                <th style="text-align:right">Nominal</th>
+                <th>Status</th>
+                <th>Waktu Pelunasan</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <script>
+            window.onload = function() {
+              window.print();
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
   };
 
   const handlePrintReceipt = () => {
@@ -195,15 +357,32 @@ export default function PaymentsPage() {
             Riwayat pembayaran QRIS &amp; Tunai Kasir, ditautkan ke booking dan pelanggan. Semua nominal dalam Rupiah.
           </p>
         </header>
-        <Button
-          variant="outline"
-          size="md"
-          icon={<Download className="w-4 h-4" />}
-          onClick={handleExportCsv}
-          className="shrink-0"
-        >
-          Ekspor transaksi (CSV)
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            variant="outline"
+            size="md"
+            icon={<Download className="w-4 h-4" />}
+            onClick={handleExportCsv}
+          >
+            Ekspor CSV
+          </Button>
+          <Button
+            variant="outline"
+            size="md"
+            icon={<FileSpreadsheet className="w-4 h-4" />}
+            onClick={handleExportExcel}
+          >
+            Ekspor Excel
+          </Button>
+          <Button
+            variant="outline"
+            size="md"
+            icon={<FileText className="w-4 h-4" />}
+            onClick={handleExportPdf}
+          >
+            Ekspor PDF
+          </Button>
+        </div>
       </div>
 
       {errorMsg && (
@@ -228,6 +407,10 @@ export default function PaymentsPage() {
           onSearchChange={setSearch}
           statusFilter={statusFilter}
           onStatusFilterChange={setStatusFilter}
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={setStartDate}
+          onEndDateChange={setEndDate}
           onResetFilters={handleResetFilters}
           onDetailClick={handleDetailClick}
         />

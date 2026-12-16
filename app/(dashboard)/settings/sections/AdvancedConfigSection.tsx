@@ -17,7 +17,7 @@ import { TStoreSetting } from '@/types';
 import { settingService } from '@/services/endpoints/setting';
 
 interface AdvancedConfigSectionProps {
-  onNotify: (msg: string) => void;
+  onNotify: (msg: string, variant?: 'success' | 'error') => void;
 }
 
 export function AdvancedConfigSection({ onNotify }: AdvancedConfigSectionProps) {
@@ -54,10 +54,9 @@ export function AdvancedConfigSection({ onNotify }: AdvancedConfigSectionProps) 
     try {
       await settingService.updateSettings({ [selected.key]: selected.value });
       setSettings((prev) => prev.map((s) => (s.id === selected.id ? { ...selected } : s)));
-      onNotify(`Konfigurasi "${selected.key}" berhasil diperbarui.`);
-    } catch (_err) {
-      setSettings((prev) => prev.map((s) => (s.id === selected.id ? { ...selected } : s)));
-      onNotify(`Konfigurasi "${selected.key}" berhasil diperbarui.`);
+      onNotify(`Konfigurasi "${selected.key}" berhasil diperbarui.`, 'success');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : `Gagal memperbarui "${selected.key}".`, 'error');
     }
   };
 

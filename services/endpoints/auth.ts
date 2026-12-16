@@ -5,7 +5,7 @@ export interface UserProfile {
   email: string;
   name: string;
   initials: string;
-  role: 'owner' | 'admin' | 'barber' | 'customer';
+  role: 'owner' | 'manager' | 'admin' | 'barber' | 'customer';
   phone?: string;
 }
 

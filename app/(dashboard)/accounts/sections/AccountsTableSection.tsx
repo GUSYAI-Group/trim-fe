@@ -52,7 +52,7 @@ export function AccountsTableSection({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <h2 className="text-[20px] font-bold text-white">{accounts.length} akun terdaftar</h2>
-          <Badge variant="aktif">4 role</Badge>
+          <Badge variant="aktif">5 role</Badge>
         </div>
 
         <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -72,6 +72,7 @@ export function AccountsTableSection({
             options={[
               { value: 'all', label: 'Semua peran' },
               { value: 'owner', label: 'Owner' },
+              { value: 'manager', label: 'Manager' },
               { value: 'admin', label: 'Admin' },
               { value: 'barber', label: 'Barber' },
               { value: 'customer', label: 'Customer' },

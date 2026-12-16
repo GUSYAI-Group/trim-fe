@@ -31,8 +31,8 @@ const DEFAULT_USER: TUser = {
 export const useAuthStore = create<IAuthState>()(
   persist(
     (set) => ({
-      isAuthenticated: true,
-      token: 'mock-jwt-token',
+      isAuthenticated: false,
+      token: null,
       user: DEFAULT_USER,
       login: (token, userData) => {
         // Set cookie so Next.js server middleware can read it

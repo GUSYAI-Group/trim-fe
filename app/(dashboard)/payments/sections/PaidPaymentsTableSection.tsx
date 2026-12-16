@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CalendarDays, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import {
   SearchBar,
   SelectField,
@@ -28,6 +28,10 @@ interface PaidPaymentsTableSectionProps {
   onSearchChange: (val: string) => void;
   statusFilter: string;
   onStatusFilterChange: (val: string) => void;
+  startDate: string;
+  endDate: string;
+  onStartDateChange: (val: string) => void;
+  onEndDateChange: (val: string) => void;
   onResetFilters: () => void;
   onDetailClick: (payment: TPayment) => void;
 }
@@ -38,21 +42,68 @@ export function PaidPaymentsTableSection({
   onSearchChange,
   statusFilter,
   onStatusFilterChange,
+  startDate,
+  endDate,
+  onStartDateChange,
+  onEndDateChange,
   onResetFilters,
   onDetailClick,
 }: PaidPaymentsTableSectionProps) {
+  const formatDisplayDate = (dateStr: string) => {
+    if (!dateStr) return '';
+    const d = new Date(`${dateStr}T00:00:00`);
+    return isNaN(d.getTime())
+      ? dateStr
+      : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+
+  const periodLabel =
+    startDate && endDate
+      ? `${formatDisplayDate(startDate)} – ${formatDisplayDate(endDate)}`
+      : startDate
+      ? `Mulai ${formatDisplayDate(startDate)}`
+      : endDate
+      ? `Sampai ${formatDisplayDate(endDate)}`
+      : 'Semua Periode';
+
   return (
     <div className="space-y-4">
       {/* Filter Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            className="flex items-center gap-2 bg-raised border border-border rounded-xl px-4 py-2 text-white hover:bg-border transition-colors text-[12px] font-medium cursor-pointer"
-          >
-            <CalendarDays className="w-4 h-4 text-text-muted" />
-            <span className="font-mono">30 Sep 2026 – 6 Okt 2026</span>
-          </button>
+          <div className="flex items-center gap-2 bg-raised border border-border rounded-xl px-3 py-1.5 text-[12px] font-medium text-text-main">
+            <CalendarDays className="w-4 h-4 text-text-muted shrink-0" />
+            <input
+              type="date"
+              aria-label="Tanggal mulai"
+              value={startDate}
+              max={endDate || undefined}
+              onChange={(e) => onStartDateChange(e.target.value)}
+              className="bg-transparent text-text-main font-mono text-[12px] focus:outline-none [color-scheme:dark]"
+            />
+            <span className="text-text-muted">–</span>
+            <input
+              type="date"
+              aria-label="Tanggal akhir"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(e) => onEndDateChange(e.target.value)}
+              className="bg-transparent text-text-main font-mono text-[12px] focus:outline-none [color-scheme:dark]"
+            />
+            {(startDate || endDate) && (
+              <button
+                type="button"
+                title="Hapus filter tanggal"
+                onClick={() => {
+                  onStartDateChange('');
+                  onEndDateChange('');
+                }}
+                className="text-text-muted hover:text-text-main transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
 
           <SelectField
             size="sm"
@@ -81,10 +132,10 @@ export function PaidPaymentsTableSection({
       {/* Sync status bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <h2 className="text-[20px] font-bold text-white">Riwayat Pembayaran • 30 Sep–6 Okt</h2>
-          <Badge variant="aktif">Pakkasir terhubung</Badge>
+          <h2 className="text-[20px] font-bold text-white">Riwayat Pembayaran • {periodLabel}</h2>
+          <Badge variant="aktif">Terhubung Database</Badge>
         </div>
-        <span className="text-[12px] text-text-muted">Sinkronisasi terakhir 14:30 WIB</span>
+        <span className="text-[12px] text-text-muted">Menampilkan {payments.length} transaksi</span>
       </div>
 
       {/* Main Table */}

@@ -72,7 +72,11 @@ export function HairstyleMainFormSection({
             <div className="flex items-center gap-5">
               <div className="w-20 h-20 rounded-2xl bg-raised border border-border overflow-hidden shrink-0 relative">
                 <Image
-                  src={imageUrl.startsWith('/') ? imageUrl : '/hairstyles/skin-fade.jpg.png'}
+                  src={
+                    imageUrl.startsWith('/') || imageUrl.startsWith('https://') || imageUrl.startsWith('http://')
+                      ? imageUrl
+                      : '/hairstyles/skin-fade.jpg.png'
+                  }
                   alt={name || 'Hairstyle'}
                   fill
                   className="object-cover"
@@ -169,7 +173,7 @@ export function HairstyleMainFormSection({
       <Card className="p-6 md:p-8 space-y-5">
         <div className="space-y-1">
           <h2 className="text-[20px] font-bold text-text-main">Pemetaan bentuk wajah</h2>
-          <p className="text-[12px] text-text-muted">Rancangan saja • tidak wajib dan tidak disimpan</p>
+          <p className="text-[12px] text-text-muted">Pilih satu atau beberapa bentuk wajah yang cocok (tersimpan ke database)</p>
         </div>
 
         <div className="flex flex-wrap gap-3">

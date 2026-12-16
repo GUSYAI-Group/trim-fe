@@ -32,18 +32,22 @@ export function AccountMainFormSection({
     {
       value: 'admin',
       title: 'Admin',
-      subtitle: 'Kelola operasional dan staf.',
+      subtitle: 'Kelola operasional, layanan, produk, dan antrean.',
+    },
+    {
+      value: 'manager',
+      title: 'Manager',
+      subtitle: 'Pantau operasional, stok, dan laporan harian.',
     },
     {
       value: 'barber',
       title: 'Barber',
-      subtitle: 'Layanan potong rambut dan jadwal.',
+      subtitle: 'Melihat antrean pelanggan yang ditugaskan (read-only).',
     },
     {
       value: 'customer',
       title: 'Customer',
       subtitle: 'Booking, profil, dan riwayat layanan.',
-      fullSpan: true,
     },
   ];
 
@@ -152,7 +156,7 @@ export function AccountMainFormSection({
           </div>
 
           <p className="text-[12px] text-text-muted pt-1">
-            Role valid: customer, barber, admin, owner. Owner tidak dipilih untuk akun staf.
+            Role valid: customer, barber, admin, manager, owner. Owner tidak dipilih untuk akun staf.
           </p>
         </div>
       </Card>

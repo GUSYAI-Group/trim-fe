@@ -81,22 +81,45 @@ function ProductFormInner({ editId }: { editId: string | null }) {
     e.preventDefault();
     setErrorMsg(null);
 
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setErrorMsg('Nama produk wajib diisi.');
+      return;
+    }
+
+    const parsedPrice = Number(String(price || '0').replace(',', '.'));
+    const parsedStock = Math.round(Number(stock || '0'));
+    const parsedMinStock = Math.round(Number(minStock || '5'));
+
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      setErrorMsg('Harga unit harus berupa angka valid >= 0.');
+      return;
+    }
+    if (!Number.isFinite(parsedStock) || parsedStock < 0) {
+      setErrorMsg('Stok harus berupa bilangan bulat >= 0.');
+      return;
+    }
+    if (!Number.isFinite(parsedMinStock) || parsedMinStock < 0) {
+      setErrorMsg('Ambang stok minimum harus berupa bilangan bulat >= 0.');
+      return;
+    }
+
     try {
       const payload = {
-        name,
+        name: trimmedName,
         category: category || 'Styling',
-        price: Number(price) || 0,
-        stock: Number(stock) || 0,
-        minStock: Number(minStock) || 5,
+        price: parsedPrice,
+        stock: parsedStock,
+        minStock: parsedMinStock,
         isActive,
       };
 
       if (isEditMode && editId) {
         await productService.updateProduct(editId, payload);
-        setToastMsg(`Perubahan produk "${name}" berhasil disimpan!`);
+        setToastMsg(`Perubahan produk "${trimmedName}" berhasil disimpan!`);
       } else {
         await productService.createProduct(payload);
-        setToastMsg(`Produk "${name}" berhasil ditambahkan!`);
+        setToastMsg(`Produk "${trimmedName}" berhasil ditambahkan!`);
       }
 
       setTimeout(() => {

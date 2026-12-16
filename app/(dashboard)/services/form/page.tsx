@@ -48,7 +48,18 @@ function ServiceFormInner({ editId }: { editId: string | null }) {
   });
 
   const nameValue = watch('name');
+  const categoryValue = watch('category');
   const isActiveValue = watch('isActive');
+
+  const categoryOptions = React.useMemo(() => {
+    if (
+      categoryValue &&
+      !SERVICE_CATEGORY_OPTIONS.some((opt) => opt.value === categoryValue)
+    ) {
+      return [{ value: categoryValue, label: categoryValue }, ...SERVICE_CATEGORY_OPTIONS];
+    }
+    return SERVICE_CATEGORY_OPTIONS;
+  }, [categoryValue]);
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -63,7 +74,7 @@ function ServiceFormInner({ editId }: { editId: string | null }) {
         router.push('/services');
       }, 800);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Gagal menghapus layanan');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal menghapus layanan');
       setShowDeleteModal(false);
     } finally {
       setIsDeleting(false);
@@ -231,7 +242,7 @@ function ServiceFormInner({ editId }: { editId: string | null }) {
                 required
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
-                options={SERVICE_CATEGORY_OPTIONS}
+                options={categoryOptions}
                 helperText="Pilih kelompok layanan."
               />
             )}

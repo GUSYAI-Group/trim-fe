@@ -16,7 +16,7 @@ const DEFAULT_SCHEDULE: TDaySchedule[] = [
 ];
 
 interface OperationalScheduleSectionProps {
-  onNotify: (msg: string) => void;
+  onNotify: (msg: string, variant?: 'success' | 'error') => void;
 }
 
 export function OperationalScheduleSection({ onNotify }: OperationalScheduleSectionProps) {
@@ -55,12 +55,14 @@ export function OperationalScheduleSection({ onNotify }: OperationalScheduleSect
     if (editing) {
       try {
         await settingService.updateSettings({ operational_hours: JSON.stringify(schedule) });
-        onNotify('Jadwal operasional mingguan berhasil disimpan.');
-      } catch (_err) {
-        onNotify('Jadwal operasional mingguan berhasil disimpan.');
+        onNotify('Jadwal operasional mingguan berhasil disimpan.', 'success');
+        setEditing(false);
+      } catch (err) {
+        onNotify(err instanceof Error ? err.message : 'Gagal menyimpan jadwal operasional.', 'error');
       }
+      return;
     }
-    setEditing((v) => !v);
+    setEditing(true);
   };
 
   return (

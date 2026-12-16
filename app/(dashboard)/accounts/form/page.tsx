@@ -75,22 +75,28 @@ function AccountFormInner({ editId }: { editId: string | null }) {
     e.preventDefault();
     setErrorMsg(null);
 
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setErrorMsg('Alamat email wajib diisi.');
+      return;
+    }
+
     try {
       if (isEditMode && editId) {
         await accountService.updateAccount(uuid || editId, {
-          email,
+          email: trimmedEmail,
           role,
           password: password || undefined,
         });
-        setToastMsg(`Akun "${email}" berhasil diperbarui!`);
+        setToastMsg(`Akun "${trimmedEmail}" berhasil diperbarui!`);
       } else {
         await accountService.createAccount({
-          email,
+          email: trimmedEmail,
           password: password || 'password123',
           role,
-          displayName: email.split('@')[0],
+          displayName: trimmedEmail.split('@')[0],
         });
-        setToastMsg(`Akun "${email}" berhasil dibuat!`);
+        setToastMsg(`Akun "${trimmedEmail}" berhasil dibuat!`);
       }
 
       setTimeout(() => {
